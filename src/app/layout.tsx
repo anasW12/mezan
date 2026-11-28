@@ -20,6 +20,15 @@ export const metadata: Metadata = {
   title: "ميزان | نظام المحاسبة والمخزون السحابي",
   description:
     "نظام محاسبة ومخزون سحابي مصمم لتجار الأونلاين والمشاريع الصغيرة في مصر.",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/icon-192.png",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "ميزان",
+    statusBarStyle: "default",
+  },
 };
 
 export default function RootLayout({
