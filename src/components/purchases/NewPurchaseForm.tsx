@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { PackagePlus, Plus, Sparkles, Trash2 } from "lucide-react";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { useToast } from "@/components/shared/ToastProvider";
 import {
   createPurchaseAction,
@@ -432,17 +433,15 @@ export function NewPurchaseForm({
                       <label className="mb-1 block text-xs font-medium text-slate-600">
                         الكمية <span className="text-rose-500">*</span>
                       </label>
-                      <input
-                        type="number"
-                        min="1"
+                      <NumericInput
+                        min={1}
+                        fallbackValue={1}
                         value={line.quantity}
-                        onChange={(e) =>
-                          updateLine(idx, {
-                            quantity: Math.max(1, Number(e.target.value) || 1),
-                          })
+                        onValueChange={(val) =>
+                          updateLine(idx, { quantity: val })
                         }
                         placeholder="الكمية"
-                        className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       />
                     </div>
 
@@ -451,18 +450,15 @@ export function NewPurchaseForm({
                         سعر التكلفة للوحدة{" "}
                         <span className="text-rose-500">*</span>
                       </label>
-                      <input
-                        type="number"
-                        min="0"
+                      <NumericInput
+                        min={0}
                         step="0.01"
                         value={line.unitCost}
-                        onChange={(e) =>
-                          updateLine(idx, {
-                            unitCost: Math.max(0, Number(e.target.value) || 0),
-                          })
+                        onValueChange={(val) =>
+                          updateLine(idx, { unitCost: val })
                         }
                         placeholder="0.00"
-                        className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       />
                     </div>
                   </div>
@@ -488,16 +484,16 @@ export function NewPurchaseForm({
                         <label className="mb-1 block text-xs font-medium text-emerald-900">
                           سعر البيع المبدئي للجمهور (ج.م)
                         </label>
-                        <input
-                          type="number"
-                          min="0"
+                        <NumericInput
+                          min={0}
                           step="0.01"
+                          allowEmpty
                           value={line.sellingPrice}
-                          onChange={(e) =>
-                            updateLine(idx, { sellingPrice: e.target.value })
+                          onTextChange={(text) =>
+                            updateLine(idx, { sellingPrice: text })
                           }
                           placeholder={`افتراضي: ${line.unitCost || 0} (يمكنك تعديله لاحقاً)`}
-                          className="tabular-nums h-9 w-full rounded-md border border-emerald-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                          className="h-9 w-full rounded-md border border-emerald-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                         />
                       </div>
                     </div>

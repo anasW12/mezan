@@ -1,3 +1,58 @@
+let pdfModulesPromise:
+  | Promise<[typeof import("html2canvas-pro"), typeof import("jspdf")]>
+  | null = null;
+let logoPreloadPromise: Promise<void> | null = null;
+
+function loadPdfModules() {
+  if (!pdfModulesPromise) {
+    pdfModulesPromise = Promise.all([
+      import("html2canvas-pro"),
+      import("jspdf"),
+    ]);
+  }
+  return pdfModulesPromise;
+}
+
+function preloadBrandLogo(): Promise<void> {
+  if (typeof window === "undefined") {
+    return Promise.resolve();
+  }
+  if (!logoPreloadPromise) {
+    logoPreloadPromise = new Promise<void>((resolve) => {
+      const img = new window.Image();
+      img.onload = () => {
+        if (typeof img.decode === "function") {
+          img.decode().catch(() => undefined).finally(resolve);
+        } else {
+          resolve();
+        }
+      };
+      img.onerror = () => resolve();
+      img.src = "/mandex-logo.png";
+    });
+  }
+  return logoPreloadPromise;
+}
+
+/**
+ * Warm heavy PDF libraries, Arabic webfonts, and logo image in the background
+ * so the very first Share / Download tap completes inside user activation.
+ */
+export async function preloadQuotationPdfTools(): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    await Promise.all([
+      loadPdfModules(),
+      preloadBrandLogo(),
+      typeof document !== "undefined" && document.fonts?.ready
+        ? document.fonts.ready.then(() => undefined)
+        : Promise.resolve(),
+    ]);
+  } catch {
+    // Warmup is best-effort; errors surface only on explicit user action if any
+  }
+}
+
 export function detectMobileFileShareSupport(): boolean {
   if (typeof window === "undefined" || typeof navigator === "undefined") {
     return false;
@@ -12,7 +67,11 @@ export function detectMobileFileShareSupport(): boolean {
   const isMobileDevice =
     isMobileUa || (isCoarsePointer && window.innerWidth < 1024);
 
-  if (!isMobileDevice || typeof navigator.canShare !== "function") {
+  if (
+    !isMobileDevice ||
+    typeof navigator.share !== "function" ||
+    typeof navigator.canShare !== "function"
+  ) {
     return false;
   }
 
@@ -39,12 +98,38 @@ export function buildQuotationFileName(customerName: string): string {
     : `عرض-سعر-${isoDate}.pdf`;
 }
 
-export async function generateQuotationPdfBlob(
+/**
+ * Builds a strict ASCII-only filename for Android/iOS Web Share targets
+ * (like WhatsApp) to prevent ContentProvider / FileProvider access errors on UTF-8 URIs.
+ */
+export function buildQuotationShareFileName(customerName: string): string {
+  const isoDate = new Date().toISOString().slice(0, 10);
+  const asciiCustomer = customerName
+    .trim()
+    .replace(/[^A-Za-z0-9\s_-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 32);
+
+  return asciiCustomer
+    ? `Mandex-Quotation-${asciiCustomer}-${isoDate}.pdf`
+    : `Mandex-Quotation-${isoDate}.pdf`;
+}
+
+export interface GeneratedQuotationPdf {
+  blob: Blob;
+  bytes: Uint8Array<ArrayBuffer>;
+}
+
+export async function generateQuotationPdfAsset(
   sheetElement: HTMLElement
-): Promise<Blob> {
+): Promise<GeneratedQuotationPdf> {
   if (typeof document !== "undefined" && document.fonts?.ready) {
     await document.fonts.ready;
   }
+
+  await preloadBrandLogo();
 
   const images = Array.from(sheetElement.querySelectorAll("img"));
   await Promise.all(
@@ -65,10 +150,7 @@ export async function generateQuotationPdfBlob(
     })
   );
 
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-    import("html2canvas-pro"),
-    import("jspdf"),
-  ]);
+  const [{ default: html2canvas }, { jsPDF }] = await loadPdfModules();
 
   const targetHeight = Math.max(1123, sheetElement.scrollHeight);
 
@@ -135,7 +217,18 @@ export async function generateQuotationPdfBlob(
     heightLeft -= pageHeight;
   }
 
-  return pdf.output("blob");
+  const arrayBuffer = pdf.output("arraybuffer");
+  const bytes = new Uint8Array(arrayBuffer);
+  const blob = new Blob([bytes], { type: "application/pdf" });
+
+  return { blob, bytes };
+}
+
+export async function generateQuotationPdfBlob(
+  sheetElement: HTMLElement
+): Promise<Blob> {
+  const { blob } = await generateQuotationPdfAsset(sheetElement);
+  return blob;
 }
 
 export function triggerBlobDownload(blob: Blob, fileName: string): void {
@@ -146,5 +239,5 @@ export function triggerBlobDownload(blob: Blob, fileName: string): void {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 }

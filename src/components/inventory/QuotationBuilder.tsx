@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Download,
   FileText,
@@ -17,9 +23,12 @@ import {
 import { QuotationDocument } from "@/components/inventory/QuotationDocument";
 import {
   buildQuotationFileName,
+  buildQuotationShareFileName,
   detectMobileFileShareSupport,
-  generateQuotationPdfBlob,
+  generateQuotationPdfAsset,
+  preloadQuotationPdfTools,
   triggerBlobDownload,
+  type GeneratedQuotationPdf,
 } from "@/components/inventory/quotation-pdf";
 import {
   appendProductsToQuotationLines,
@@ -27,6 +36,7 @@ import {
   formatQuotationNumber,
   type QuotationData,
 } from "@/components/inventory/quotation-types";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { useToast } from "@/components/shared/ToastProvider";
 import type { Product } from "@/types";
 
@@ -56,12 +66,27 @@ export function QuotationBuilder({
   const [swapLineId, setSwapLineId] = useState<string | null>(null);
   const [quickPanelOpen, setQuickPanelOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isPrebuilding, setIsPrebuilding] = useState(false);
   const [exportAction, setExportAction] = useState<"download" | "share" | null>(
     null
   );
   const [canShareMobile, setCanShareMobile] = useState(false);
   const [previewScale, setPreviewScale] = useState(1);
   const [sheetNaturalHeight, setSheetNaturalHeight] = useState(1123);
+
+  const dataKey = useMemo(() => JSON.stringify(data), [data]);
+  const latestDataKeyRef = useRef(dataKey);
+  latestDataKeyRef.current = dataKey;
+
+  const cachedPdfRef = useRef<{
+    key: string;
+    asset: GeneratedQuotationPdf;
+  } | null>(null);
+  const inFlightBuildRef = useRef<{
+    key: string;
+    token: symbol;
+    promise: Promise<GeneratedQuotationPdf>;
+  } | null>(null);
 
   useEffect(() => {
     setCanShareMobile(detectMobileFileShareSupport());
@@ -70,6 +95,10 @@ export function QuotationBuilder({
     };
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    void preloadQuotationPdfTools();
   }, []);
 
   useEffect(() => {
@@ -154,64 +183,205 @@ export function QuotationBuilder({
     }, 50);
   };
 
-  const prepareExportElement = async (): Promise<HTMLElement | null> => {
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
+  const waitForExportSheetElement = useCallback(async (): Promise<HTMLElement> => {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+      const el = exportSheetRef.current?.querySelector(
+        '[data-quotation-sheet="true"]'
+      ) as HTMLElement | null;
+      if (el) {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+        });
+        return el;
+      }
     }
-    setIsExporting(true);
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    });
-    const el = exportSheetRef.current?.querySelector(
-      '[data-quotation-sheet="true"]'
-    ) as HTMLElement | null;
-    return el;
+    throw new Error("تعذر العثور على مستند عرض السعر");
+  }, []);
+
+  const getOrBuildPdfAsset = useCallback(
+    async (
+      targetKey: string,
+      mode: "prebuild" | "export"
+    ): Promise<GeneratedQuotationPdf> => {
+      if (cachedPdfRef.current?.key === targetKey) {
+        return cachedPdfRef.current.asset;
+      }
+
+      if (inFlightBuildRef.current?.key === targetKey) {
+        return inFlightBuildRef.current.promise;
+      }
+
+      const token = Symbol(targetKey);
+      const promise = (async () => {
+        if (mode === "export") {
+          setIsExporting(true);
+        } else {
+          setIsPrebuilding(true);
+        }
+
+        try {
+          const sheetEl = await waitForExportSheetElement();
+          const asset = await generateQuotationPdfAsset(sheetEl);
+          if (latestDataKeyRef.current === targetKey) {
+            cachedPdfRef.current = { key: targetKey, asset };
+          }
+          return asset;
+        } finally {
+          if (inFlightBuildRef.current?.token === token) {
+            inFlightBuildRef.current = null;
+          }
+          if (mode === "export") {
+            setIsExporting(false);
+          } else {
+            setIsPrebuilding(false);
+          }
+        }
+      })();
+
+      inFlightBuildRef.current = { key: targetKey, token, promise };
+      return promise;
+    },
+    [waitForExportSheetElement]
+  );
+
+  useEffect(() => {
+    if (cachedPdfRef.current?.key === dataKey) return;
+    const delayMs = cachedPdfRef.current === null ? 250 : 500;
+    const timer = window.setTimeout(() => {
+      if (latestDataKeyRef.current !== dataKey) return;
+      void getOrBuildPdfAsset(dataKey, "prebuild").catch(() => undefined);
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [dataKey, getOrBuildPdfAsset]);
+
+  const attemptMobileFileShare = async (
+    asset: GeneratedQuotationPdf,
+    shareFileName: string,
+    shareTitle: string
+  ): Promise<"shared" | "aborted" | "fallback"> => {
+    if (
+      typeof navigator.share !== "function" ||
+      typeof navigator.canShare !== "function"
+    ) {
+      return "fallback";
+    }
+
+    const createShareFile = () =>
+      new File([asset.bytes], shareFileName, {
+        type: "application/pdf",
+        lastModified: Date.now(),
+      });
+
+    const firstFile = createShareFile();
+    if (!navigator.canShare({ files: [firstFile] })) {
+      return "fallback";
+    }
+
+    try {
+      await navigator.share({
+        files: [firstFile],
+        title: shareTitle,
+      });
+      return "shared";
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        return "aborted";
+      }
+      if (!(error instanceof Error && error.name === "NotAllowedError")) {
+        try {
+          await new Promise<void>((resolve) => window.setTimeout(resolve, 120));
+          await navigator.share({
+            files: [createShareFile()],
+            title: shareTitle,
+          });
+          return "shared";
+        } catch (retryError) {
+          if (
+            retryError instanceof Error &&
+            retryError.name === "AbortError"
+          ) {
+            return "aborted";
+          }
+        }
+      }
+      return "fallback";
+    }
   };
 
   const runPdfExport = async (mode: "download" | "share") => {
     if (exportAction) return;
-    setExportAction(mode);
-    try {
-      const sheetEl = await prepareExportElement();
-      if (!sheetEl) {
-        throw new Error("تعذر العثور على مستند عرض السعر");
-      }
-      const pdfBlob = await generateQuotationPdfBlob(sheetEl);
-      const fileName = buildQuotationFileName(data.customerName);
 
-      if (mode === "share") {
-        const pdfFile = new File([pdfBlob], fileName, {
-          type: "application/pdf",
-        });
-        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-          await navigator.share({
-            files: [pdfFile],
-            title: data.customerName
-              ? `عرض سعر - ${data.customerName}`
-              : "عرض سعر - Mandex",
-          });
-          return;
-        }
-      }
+    const wasInlineEditing =
+      document.activeElement instanceof HTMLInputElement ||
+      document.activeElement instanceof HTMLTextAreaElement;
 
-      triggerBlobDownload(pdfBlob, fileName);
-      showToast(
-        mode === "share"
-          ? "تم تنزيل ملف PDF للمشاركة عبر واتساب"
-          : "تم تنزيل ملف عرض السعر بصيغة PDF بنجاح"
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
+    const downloadFileName = buildQuotationFileName(data.customerName);
+    const shareFileName = buildQuotationShareFileName(data.customerName);
+    const shareTitle = data.customerName
+      ? `عرض سعر - ${data.customerName}`
+      : "عرض سعر - Mandex";
+
+    // Instant synchronous Web Share path when cached bytes match without pending blur commit
+    if (
+      mode === "share" &&
+      !wasInlineEditing &&
+      cachedPdfRef.current?.key === latestDataKeyRef.current
+    ) {
+      const shareResult = await attemptMobileFileShare(
+        cachedPdfRef.current.asset,
+        shareFileName,
+        shareTitle
       );
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
+      if (shareResult === "shared" || shareResult === "aborted") {
         return;
       }
-      showToast(
-        mode === "share"
-          ? "تعذر مشاركة ملف PDF عبر واتساب"
-          : "تعذر إنشاء ملف PDF، يرجى المحاولة مرة أخرى",
-        "error"
-      );
+      triggerBlobDownload(cachedPdfRef.current.asset.blob, downloadFileName);
+      showToast("تم تجهيز وتنزيل ملف PDF للمشاركة عبر واتساب");
+      return;
+    }
+
+    setExportAction(mode);
+    try {
+      if (wasInlineEditing) {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve())
+        );
+      }
+
+      const activeKey = latestDataKeyRef.current;
+      const asset = await getOrBuildPdfAsset(activeKey, "export");
+
+      if (mode === "share") {
+        const shareResult = await attemptMobileFileShare(
+          asset,
+          shareFileName,
+          shareTitle
+        );
+        if (shareResult === "shared" || shareResult === "aborted") {
+          return;
+        }
+        triggerBlobDownload(asset.blob, downloadFileName);
+        showToast("تم تجهيز وتنزيل ملف PDF للمشاركة عبر واتساب");
+        return;
+      }
+
+      triggerBlobDownload(asset.blob, downloadFileName);
+      showToast("تم تنزيل ملف عرض السعر بصيغة PDF بنجاح");
+    } catch {
+      if (mode === "share") {
+        showToast("تعذر مشاركة الملف مباشرة، يمكنك استخدام زر تنزيل PDF");
+      } else {
+        showToast("تعذر إنشاء ملف PDF، يرجى المحاولة مرة أخرى", "error");
+      }
     } finally {
-      setIsExporting(false);
       setExportAction(null);
     }
   };
@@ -504,49 +674,38 @@ export function QuotationBuilder({
                     <label className="mb-1 block text-[11px] text-slate-500">
                       الكمية
                     </label>
-                    <input
-                      type="number"
-                      min="0"
+                    <NumericInput
+                      min={0}
                       step="any"
                       value={line.quantity}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
+                      onValueChange={(val) => {
                         onChangeData((prev) => ({
                           ...prev,
                           lines: prev.lines.map((l) =>
-                            l.id === line.id
-                              ? { ...l, quantity: Number.isFinite(val) ? val : 0 }
-                              : l
+                            l.id === line.id ? { ...l, quantity: val } : l
                           ),
                         }));
                       }}
-                      className="tabular-nums h-9 w-full rounded-md border border-slate-200 px-2 text-center text-sm"
+                      className="h-9 w-full rounded-md border border-slate-200 px-2 text-center text-sm"
                     />
                   </div>
                   <div className="col-span-3 sm:col-span-2">
                     <label className="mb-1 block text-[11px] text-slate-500">
                       السعر
                     </label>
-                    <input
-                      type="number"
-                      min="0"
+                    <NumericInput
+                      min={0}
                       step="any"
                       value={line.unitPrice}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
+                      onValueChange={(val) => {
                         onChangeData((prev) => ({
                           ...prev,
                           lines: prev.lines.map((l) =>
-                            l.id === line.id
-                              ? {
-                                  ...l,
-                                  unitPrice: Number.isFinite(val) ? val : 0,
-                                }
-                              : l
+                            l.id === line.id ? { ...l, unitPrice: val } : l
                           ),
                         }));
                       }}
-                      className="tabular-nums h-9 w-full rounded-md border border-slate-200 px-2 text-center text-sm"
+                      className="h-9 w-full rounded-md border border-slate-200 px-2 text-center text-sm"
                     />
                   </div>
                   <div className="col-span-1 flex justify-end">
@@ -628,8 +787,8 @@ export function QuotationBuilder({
         </div>
       </div>
 
-      {/* Dedicated unscaled A4 host rendered only during PDF capture */}
-      {isExporting && (
+      {/* Dedicated unscaled A4 host rendered during PDF capture or silent prebuild */}
+      {(isExporting || isPrebuilding) && (
         <div
           aria-hidden="true"
           data-quotation-export-host="true"
