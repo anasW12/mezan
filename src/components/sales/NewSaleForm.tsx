@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { useToast } from "@/components/shared/ToastProvider";
 import { createSaleAction, updateSaleAction } from "@/actions/accounting";
 import {
@@ -277,13 +278,12 @@ export function NewSaleForm({
               تكلفة مباشرة (شحن وتغليف)
             </label>
             <div className="relative">
-              <input
-                type="number"
-                min="0"
+              <NumericInput
+                min={0}
                 step="0.01"
                 value={directCost}
-                onChange={(e) => setDirectCost(e.target.value)}
-                className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white pe-12 ps-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                onTextChange={setDirectCost}
+                className="h-10 w-full rounded-md border border-slate-300 bg-white pe-12 ps-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
               />
               <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs text-slate-400">
                 ج.م
@@ -352,12 +352,11 @@ export function NewSaleForm({
                   <label className="mb-1 block text-xs font-medium text-slate-600 sm:hidden">
                     الكمية
                   </label>
-                  <input
-                    type="number"
-                    min="1"
+                  <NumericInput
+                    min={1}
+                    fallbackValue={1}
                     value={line.quantity}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
+                    onValueChange={(val) => {
                       setLines((prev) =>
                         prev.map((item, i) =>
                           i === idx ? { ...item, quantity: val } : item
@@ -365,7 +364,7 @@ export function NewSaleForm({
                       );
                     }}
                     placeholder="الكمية"
-                    className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   />
                 </div>
 
@@ -373,13 +372,11 @@ export function NewSaleForm({
                   <label className="mb-1 block text-xs font-medium text-slate-600 sm:hidden">
                     سعر البيع (ج.م)
                   </label>
-                  <input
-                    type="number"
-                    min="0"
+                  <NumericInput
+                    min={0}
                     step="0.01"
                     value={line.unitPrice}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
+                    onValueChange={(val) => {
                       setLines((prev) =>
                         prev.map((item, i) =>
                           i === idx ? { ...item, unitPrice: val } : item
@@ -387,7 +384,7 @@ export function NewSaleForm({
                       );
                     }}
                     placeholder="سعر البيع"
-                    className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   />
                 </div>
 
@@ -461,15 +458,14 @@ export function NewSaleForm({
                 </button>
               </div>
               <div className="relative min-w-[120px] flex-1">
-                <input
-                  type="number"
-                  min="0"
+                <NumericInput
+                  min={0}
                   max={taxType === "PERCENTAGE" ? 100 : undefined}
                   step="0.01"
                   value={taxValue}
-                  onChange={(e) => setTaxValue(e.target.value)}
+                  onTextChange={setTaxValue}
                   placeholder="0"
-                  className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white pe-10 ps-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-10 w-full rounded-md border border-slate-300 bg-white pe-10 ps-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 />
                 <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs text-slate-400">
                   {taxType === "PERCENTAGE" ? "%" : "ج.م"}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { sanitizeNumericDraft } from "@/components/shared/NumericInput";
 import { cn } from "@/lib/utils";
 
 interface EditableTextFieldProps {
@@ -150,10 +151,17 @@ export function EditableNumberField({
   }, [editing]);
 
   const commitDraft = () => {
-    const cleaned = draft.replace(/,/g, "").trim();
-    const parsed = Number(cleaned);
-    if (cleaned !== "" && Number.isFinite(parsed) && parsed >= 0) {
-      onChange(parsed);
+    const sanitized = sanitizeNumericDraft(draft, {
+      allowDecimal: true,
+      allowNegative: false,
+    });
+    if (sanitized === "" || sanitized === ".") {
+      onChange(0);
+    } else {
+      const parsed = Number(sanitized);
+      if (Number.isFinite(parsed) && parsed >= 0) {
+        onChange(parsed);
+      }
     }
     setEditing(false);
   };
@@ -166,8 +174,16 @@ export function EditableNumberField({
         inputMode="decimal"
         dir="ltr"
         value={draft}
+        placeholder="0"
         aria-label={ariaLabel}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) =>
+          setDraft(
+            sanitizeNumericDraft(e.target.value, {
+              allowDecimal: true,
+              allowNegative: false,
+            })
+          )
+        }
         onBlur={commitDraft}
         onKeyDown={(e) => {
           if (e.key === "Enter") {

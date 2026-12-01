@@ -5,6 +5,7 @@ import { Info, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { useToast } from "@/components/shared/ToastProvider";
 import {
   createWithdrawalAction,
@@ -108,14 +109,14 @@ export function WithdrawalsClient({
           <label className="mb-1.5 block text-xs font-medium text-slate-600">
             المبلغ (ج.م)
           </label>
-          <input
-            type="number"
-            min="0"
+          <NumericInput
+            min={0}
             step="0.01"
+            allowEmpty
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onTextChange={setAmount}
             placeholder="0.00"
-            className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
           />
         </div>
 

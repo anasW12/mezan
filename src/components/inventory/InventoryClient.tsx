@@ -23,6 +23,7 @@ import {
 } from "@/components/inventory/quotation-types";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { useToast } from "@/components/shared/ToastProvider";
 import { updateProductAction } from "@/actions/inventory";
 import { cn, formatCurrency, formatNumber } from "@/lib/utils";
@@ -651,14 +652,13 @@ export function InventoryClient({ products }: InventoryClientProps) {
                 <label className="mb-1.5 block text-sm font-medium text-slate-700">
                   سعر البيع للجمهور (ج.م) <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="number"
-                  min="0"
+                <NumericInput
+                  min={0}
                   step="0.01"
                   value={formPrice}
-                  onChange={(e) => setFormPrice(e.target.value)}
+                  onTextChange={setFormPrice}
                   placeholder="0.00"
-                  className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
 
