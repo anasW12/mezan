@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { useToast } from "@/components/shared/ToastProvider";
 import {
   changePasswordAction,
@@ -378,14 +379,14 @@ export function SettingsClient({
             placeholder="اسم خزينة جديدة (مثال: فودافون كاش)"
             className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 md:col-span-6"
           />
-          <input
-            type="number"
-            min="0"
+          <NumericInput
+            min={0}
             step="0.01"
+            allowEmpty
             value={newSafeBalance}
-            onChange={(e) => setNewSafeBalance(e.target.value)}
+            onTextChange={setNewSafeBalance}
             placeholder="رصيد افتتاحي (اختياري)"
-            className="tabular-nums h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 md:col-span-3"
+            className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 md:col-span-3"
           />
           <button
             type="submit"
@@ -428,14 +429,14 @@ export function SettingsClient({
                 <option value="ADD">إيداع (+)</option>
                 <option value="SUB">خصم (-)</option>
               </select>
-              <input
-                type="number"
-                min="0"
+              <NumericInput
+                min={0}
                 step="0.01"
+                allowEmpty
                 value={adjustAmount}
-                onChange={(e) => setAdjustAmount(e.target.value)}
+                onTextChange={setAdjustAmount}
                 placeholder="المبلغ"
-                className="tabular-nums h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 md:col-span-2"
+                className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 md:col-span-2"
               />
               <input
                 type="text"
@@ -513,14 +514,14 @@ export function SettingsClient({
             placeholder="اسم الأصل (مثال: أجهزة كمبيوتر ومعدات)"
             className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 sm:col-span-2 md:col-span-5"
           />
-          <input
-            type="number"
-            min="0"
+          <NumericInput
+            min={0}
             step="0.01"
+            allowEmpty
             value={assetValue}
-            onChange={(e) => setAssetValue(e.target.value)}
+            onTextChange={setAssetValue}
             placeholder="القيمة (ج.م)"
-            className="tabular-nums h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 md:col-span-2"
+            className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 md:col-span-2"
           />
           <input
             type="date"

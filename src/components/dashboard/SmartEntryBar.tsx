@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { CurrencyDisplay } from "@/components/shared/CurrencyDisplay";
+import { NumericInput } from "@/components/shared/NumericInput";
 import { useToast } from "@/components/shared/ToastProvider";
 import {
   createExpenseAction,
@@ -672,53 +673,41 @@ export function SmartEntryBar({ products, safes }: SmartEntryBarProps) {
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
                     الكمية
                   </label>
-                  <input
-                    type="number"
-                    min="0"
+                  <NumericInput
+                    min={0}
                     value={preview.productFields.stockQuantity}
-                    onChange={(e) =>
-                      updateProductFields({
-                        stockQuantity: Math.max(0, Number(e.target.value) || 0),
-                      })
+                    onValueChange={(val) =>
+                      updateProductFields({ stockQuantity: val })
                     }
-                    className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
                     التكلفة (ج.م)
                   </label>
-                  <input
-                    type="number"
-                    min="0"
+                  <NumericInput
+                    min={0}
                     step="0.01"
                     value={preview.productFields.averageCostPrice}
-                    onChange={(e) =>
-                      updateProductFields({
-                        averageCostPrice: Math.max(
-                          0,
-                          Number(e.target.value) || 0
-                        ),
-                      })
+                    onValueChange={(val) =>
+                      updateProductFields({ averageCostPrice: val })
                     }
-                    className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
                     سعر البيع (ج.م)
                   </label>
-                  <input
-                    type="number"
-                    min="0"
+                  <NumericInput
+                    min={0}
                     step="0.01"
                     value={preview.productFields.sellingPrice}
-                    onChange={(e) =>
-                      updateProductFields({
-                        sellingPrice: Math.max(0, Number(e.target.value) || 0),
-                      })
+                    onValueChange={(val) =>
+                      updateProductFields({ sellingPrice: val })
                     }
-                    className="tabular-nums h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   />
                 </div>
               </div>
@@ -784,23 +773,17 @@ export function SmartEntryBar({ products, safes }: SmartEntryBarProps) {
                       <label className="mb-1 block text-xs font-medium text-slate-600">
                         تكلفة مباشرة (شحن وتغليف)
                       </label>
-                      <input
-                        type="number"
-                        min="0"
+                      <NumericInput
+                        min={0}
                         step="0.01"
                         value={preview.directCost ?? 0}
-                        onChange={(e) => {
+                        onValueChange={(val) => {
                           setConfirmError(null);
                           setPreview((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  directCost: Number(e.target.value) || 0,
-                                }
-                              : prev
+                            prev ? { ...prev, directCost: val } : prev
                           );
                         }}
-                        className="tabular-nums h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
+                        className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
                   </>
@@ -844,19 +827,14 @@ export function SmartEntryBar({ products, safes }: SmartEntryBarProps) {
                                 <label className="mb-1 block text-xs font-medium text-slate-500">
                                   الكمية
                                 </label>
-                                <input
-                                  type="number"
-                                  min="1"
+                                <NumericInput
+                                  min={1}
+                                  fallbackValue={1}
                                   value={item.quantity}
-                                  onChange={(e) =>
-                                    updateItem(idx, {
-                                      quantity: Math.max(
-                                        1,
-                                        Number(e.target.value) || 1
-                                      ),
-                                    })
+                                  onValueChange={(val) =>
+                                    updateItem(idx, { quantity: val })
                                   }
-                                  className="tabular-nums h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
+                                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
                                 />
                               </div>
                               <div>
@@ -865,20 +843,14 @@ export function SmartEntryBar({ products, safes }: SmartEntryBarProps) {
                                     ? "تكلفة الوحدة"
                                     : "سعر البيع"}
                                 </label>
-                                <input
-                                  type="number"
-                                  min="0"
+                                <NumericInput
+                                  min={0}
                                   step="0.01"
                                   value={item.unitPrice}
-                                  onChange={(e) =>
-                                    updateItem(idx, {
-                                      unitPrice: Math.max(
-                                        0,
-                                        Number(e.target.value) || 0
-                                      ),
-                                    })
+                                  onValueChange={(val) =>
+                                    updateItem(idx, { unitPrice: val })
                                   }
-                                  className="tabular-nums h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
+                                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
                                 />
                               </div>
                             </div>
@@ -888,20 +860,14 @@ export function SmartEntryBar({ products, safes }: SmartEntryBarProps) {
                                 <label className="mb-1 block text-xs font-medium text-slate-500">
                                   سعر البيع للمنتج الجديد
                                 </label>
-                                <input
-                                  type="number"
-                                  min="0"
+                                <NumericInput
+                                  min={0}
                                   step="0.01"
                                   value={item.sellingPrice ?? item.unitPrice}
-                                  onChange={(e) =>
-                                    updateItem(idx, {
-                                      sellingPrice: Math.max(
-                                        0,
-                                        Number(e.target.value) || 0
-                                      ),
-                                    })
+                                  onValueChange={(val) =>
+                                    updateItem(idx, { sellingPrice: val })
                                   }
-                                  className="tabular-nums h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
+                                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
                                 />
                               </div>
                             )}
@@ -957,36 +923,25 @@ export function SmartEntryBar({ products, safes }: SmartEntryBarProps) {
                                   )}
                                 </td>
                                 <td className="px-4 py-2.5">
-                                  <input
-                                    type="number"
-                                    min="1"
+                                  <NumericInput
+                                    min={1}
+                                    fallbackValue={1}
                                     value={item.quantity}
-                                    onChange={(e) =>
-                                      updateItem(idx, {
-                                        quantity: Math.max(
-                                          1,
-                                          Number(e.target.value) || 1
-                                        ),
-                                      })
+                                    onValueChange={(val) =>
+                                      updateItem(idx, { quantity: val })
                                     }
-                                    className="tabular-nums h-9 w-24 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
+                                    className="h-9 w-24 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
                                   />
                                 </td>
                                 <td className="px-4 py-2.5">
-                                  <input
-                                    type="number"
-                                    min="0"
+                                  <NumericInput
+                                    min={0}
                                     step="0.01"
                                     value={item.unitPrice}
-                                    onChange={(e) =>
-                                      updateItem(idx, {
-                                        unitPrice: Math.max(
-                                          0,
-                                          Number(e.target.value) || 0
-                                        ),
-                                      })
+                                    onValueChange={(val) =>
+                                      updateItem(idx, { unitPrice: val })
                                     }
-                                    className="tabular-nums h-9 w-28 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
+                                    className="h-9 w-28 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
                                   />
                                 </td>
                                 {preview.action === "PURCHASE" &&
@@ -995,22 +950,18 @@ export function SmartEntryBar({ products, safes }: SmartEntryBarProps) {
                                   ) && (
                                     <td className="px-4 py-2.5">
                                       {isCreatingNew ? (
-                                        <input
-                                          type="number"
-                                          min="0"
+                                        <NumericInput
+                                          min={0}
                                           step="0.01"
                                           value={
                                             item.sellingPrice ?? item.unitPrice
                                           }
-                                          onChange={(e) =>
+                                          onValueChange={(val) =>
                                             updateItem(idx, {
-                                              sellingPrice: Math.max(
-                                                0,
-                                                Number(e.target.value) || 0
-                                              ),
+                                              sellingPrice: val,
                                             })
                                           }
-                                          className="tabular-nums h-9 w-28 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
+                                          className="h-9 w-28 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none"
                                         />
                                       ) : (
                                         <span className="text-xs text-slate-400">
@@ -1057,23 +1008,17 @@ export function SmartEntryBar({ products, safes }: SmartEntryBarProps) {
                     <label className="mb-1 block text-xs font-medium text-slate-500">
                       المبلغ (ج.م)
                     </label>
-                    <input
-                      type="number"
-                      min="0"
+                    <NumericInput
+                      min={0}
                       step="0.01"
                       value={preview.totalAmount}
-                      onChange={(e) => {
+                      onValueChange={(val) => {
                         setConfirmError(null);
                         setPreview((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                totalAmount: Number(e.target.value) || 0,
-                              }
-                            : prev
+                          prev ? { ...prev, totalAmount: val } : prev
                         );
                       }}
-                      className="tabular-nums h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none"
+                      className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                 </div>
