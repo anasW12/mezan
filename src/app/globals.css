@@ -51,3 +51,41 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Quotation document typography and A4 print styling */
+.font-quotation {
+  font-family: var(--font-cairo), "Cairo", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .quotation-preview-scale {
+    transform: none !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .quotation-document-card {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 210mm !important;
+    min-height: 273mm !important;
+  }
+}

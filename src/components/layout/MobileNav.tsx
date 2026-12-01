@@ -111,7 +111,7 @@ export function MobileNav({
 
       <nav
         aria-label="التنقل السريع"
-        className="fixed inset-x-0 bottom-0 z-40 flex min-h-16 items-center justify-around border-t border-slate-200 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex min-h-16 items-center justify-around border-t border-slate-200 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden print:hidden"
       >
         {MOBILE_TAB_ITEMS.map((item) => {
           const Icon = item.icon;

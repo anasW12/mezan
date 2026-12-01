@@ -51,7 +51,7 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-slate-200 bg-white/95 px-3 sm:px-4 lg:px-6">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-slate-200 bg-white/95 px-3 sm:px-4 lg:px-6 print:hidden">
       <button
         type="button"
         onClick={onOpenMobileMenu}

@@ -21,7 +21,7 @@ export default async function PurchasesPage() {
     invoiceNumber: `#P-${inv.id.slice(-5).toUpperCase()}`,
     date: formatDate(inv.createdAt),
     supplierName: inv.supplierName ?? "مورد مباشر",
-    safeName: inv.safe.name,
+    safeName: inv.safe?.name ?? "خزينة غير محددة",
     itemsSummary: formatInvoiceItemsSummary(inv.items),
     totalAmount: inv.totalAmount.toNumber(),
   }));
