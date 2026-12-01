@@ -14,7 +14,7 @@ export function Sidebar() {
     pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e border-slate-200 bg-white lg:flex">
+    <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e border-slate-200 bg-white lg:flex print:hidden">
       <div className="flex h-16 items-center border-b border-slate-100 px-6">
         <BrandLogo href="/dashboard" />
       </div>

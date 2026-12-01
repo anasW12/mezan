@@ -16,7 +16,14 @@ const READ_OPERATIONS = new Set([
   "$queryRaw",
 ]);
 
-const TRANSIENT_PRISMA_CODES = new Set(["P1001", "P1002", "P1008", "P1017"]);
+const TRANSIENT_PRISMA_CODES = new Set([
+  "P1001",
+  "P1002",
+  "P1008",
+  "P1011",
+  "P1017",
+  "P2024",
+]);
 
 function isTransientConnectionError(
   error: unknown,
@@ -34,7 +41,8 @@ function isTransientConnectionError(
     return (
       code === "P1001" ||
       message.includes("Can't reach database server") ||
-      message.includes("Server has closed the connection")
+      message.includes("Server has closed the connection") ||
+      message.includes("Connection terminated")
     );
   }
 
@@ -45,11 +53,14 @@ function isTransientConnectionError(
   return (
     message.includes("Can't reach database server") ||
     message.includes("Server has closed the connection") ||
+    message.includes("Connection terminated") ||
     message.includes("ConnectionReset") ||
     message.includes("10054") ||
     message.includes("ECONNRESET") ||
     message.includes("ETIMEDOUT") ||
-    message.includes("socket hang up")
+    message.includes("EPIPE") ||
+    message.includes("socket hang up") ||
+    message.includes("Timed out fetching a new connection")
   );
 }
 
@@ -74,7 +85,7 @@ export const prisma = basePrisma.$extends({
         return query(args);
       }
 
-      const retryDelaysMs = [200, 500];
+      const retryDelaysMs = [250, 650, 1200];
       let attempt = 0;
 
       while (true) {
