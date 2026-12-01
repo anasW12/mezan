@@ -27,6 +27,19 @@ export default function MainSectionError({ error, reset }: ErrorBoundaryProps) {
           حدث انقطاع عابر في الاتصال بقاعدة البيانات أو الشبكة. اضغط إعادة
           المحاولة لاستئناف العمل.
         </p>
+        {process.env.NODE_ENV === "development" && (error?.message || error?.digest) && (
+          <p
+            dir="ltr"
+            className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs text-slate-600 break-words"
+          >
+            {error.message || `Digest: ${error.digest}`}
+          </p>
+        )}
+        {process.env.NODE_ENV !== "development" && error?.digest && (
+          <p dir="ltr" className="mt-2 text-[11px] text-slate-400">
+            Error digest: {error.digest}
+          </p>
+        )}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
