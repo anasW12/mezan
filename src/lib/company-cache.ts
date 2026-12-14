@@ -1,5 +1,6 @@
 import { revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { isSubscriptionExpired } from "@/lib/subscription";
 
 export interface CompanyLayoutMeta {
   id: string;
@@ -16,19 +17,7 @@ export function isCompanySubscriptionExpired(company: {
   planStatus: "TRIAL" | "ACTIVE" | "EXPIRED";
   trialEndsAt: string | Date;
 }): boolean {
-  if (company.planStatus === "EXPIRED") {
-    return true;
-  }
-  if (company.planStatus === "TRIAL") {
-    const trialEndsMs =
-      company.trialEndsAt instanceof Date
-        ? company.trialEndsAt.getTime()
-        : Date.parse(company.trialEndsAt);
-    if (!Number.isNaN(trialEndsMs) && Date.now() > trialEndsMs) {
-      return true;
-    }
-  }
-  return false;
+  return isSubscriptionExpired(company.planStatus, company.trialEndsAt);
 }
 
 export async function getCachedCompanyLayoutMeta(

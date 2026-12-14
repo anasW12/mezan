@@ -6,6 +6,10 @@ import { Prisma, type PlanStatus } from "@prisma/client";
 import { invalidateCompanyMeta } from "@/lib/company-cache";
 import { prisma, runTransaction } from "@/lib/prisma";
 import {
+  getDefaultTrialEndsAt,
+  isSubscriptionExpired,
+} from "@/lib/subscription";
+import {
   auth,
   GOOGLE_OAUTH_SENTINEL,
   isGoogleOAuthEnabled,
@@ -88,8 +92,7 @@ export async function registerAction(
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
-    const trialDays = Number(process.env.TRIAL_DURATION_DAYS ?? "14");
-    const trialEndsAt = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000);
+    const trialEndsAt = getDefaultTrialEndsAt();
     const defaultCurrency = process.env.DEFAULT_CURRENCY ?? "EGP";
 
     try {
@@ -424,7 +427,7 @@ export async function refreshSubscriptionAction(): Promise<
     let effectiveStatus: PlanStatus = company.planStatus;
     if (
       company.planStatus === "TRIAL" &&
-      Date.now() > company.trialEndsAt.getTime()
+      isSubscriptionExpired(company.planStatus, company.trialEndsAt)
     ) {
       await prisma.company.update({
         where: { id: company.id },

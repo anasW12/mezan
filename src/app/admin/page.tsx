@@ -2,6 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
+import { isSubscriptionExpired } from "@/lib/subscription";
 import { getAllCompaniesForAdmin } from "@/services/admin.service";
 import { AdminClient } from "@/components/admin/AdminClient";
 import type { CompanyTenantRow } from "@/types";
@@ -20,10 +21,12 @@ export default async function AdminPortalPage() {
 
   const serialized: CompanyTenantRow[] = companies.map((comp) => {
     const owner = comp.users[0];
-    const effectivePlanStatus =
-      comp.planStatus === "TRIAL" && Date.now() > comp.trialEndsAt.getTime()
-        ? "EXPIRED"
-        : comp.planStatus;
+    const effectivePlanStatus = isSubscriptionExpired(
+      comp.planStatus,
+      comp.trialEndsAt
+    )
+      ? "EXPIRED"
+      : comp.planStatus;
 
     return {
       id: comp.id,
