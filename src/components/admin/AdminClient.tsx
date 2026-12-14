@@ -98,6 +98,68 @@ export function AdminClient({ companies, adminName }: AdminClientProps) {
     );
   };
 
+  const renderPlanActions = (
+    comp: CompanyTenantRow,
+    variant: "mobile" | "desktop"
+  ) => (
+    <div
+      className={cn(
+        "flex items-center gap-2",
+        variant === "desktop" && "justify-end"
+      )}
+    >
+      {comp.planStatus === "ACTIVE" && variant === "desktop" && (
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+          <CheckCircle2 className="h-4 w-4" />
+          <span>مفعّل</span>
+        </span>
+      )}
+
+      {comp.planStatus !== "ACTIVE" && (
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() =>
+            setConfirmAction({
+              company: comp,
+              nextStatus: "ACTIVE",
+            })
+          }
+          className={cn(
+            "rounded-md bg-indigo-600 font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50",
+            variant === "mobile"
+              ? "min-h-[36px] px-3.5 py-1.5 text-xs"
+              : "px-3 py-1.5 text-xs"
+          )}
+        >
+          تفعيل
+        </button>
+      )}
+
+      {comp.planStatus !== "EXPIRED" && (
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() =>
+            setConfirmAction({
+              company: comp,
+              nextStatus: "EXPIRED",
+            })
+          }
+          className={cn(
+            "inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50",
+            variant === "mobile"
+              ? "min-h-[36px] px-3 py-1.5 text-xs"
+              : "px-2.5 py-1.5 text-xs"
+          )}
+        >
+          <Ban className="h-3.5 w-3.5" />
+          <span>إيقاف</span>
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="bg-calm-canvas min-h-screen">
       {/* Indigo Admin Top Nav */}
@@ -234,38 +296,7 @@ export function AdminClient({ companies, adminName }: AdminClientProps) {
                       <span className="text-xs text-slate-400">
                         التسجيل: {comp.createdAt}
                       </span>
-                      <div className="flex items-center gap-2">
-                        {comp.planStatus === "ACTIVE" ? (
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={() =>
-                              setConfirmAction({
-                                company: comp,
-                                nextStatus: "EXPIRED",
-                              })
-                            }
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
-                          >
-                            <Ban className="h-3.5 w-3.5" />
-                            <span>إيقاف</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={() =>
-                              setConfirmAction({
-                                company: comp,
-                                nextStatus: "ACTIVE",
-                              })
-                            }
-                            className="min-h-[36px] rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
-                          >
-                            تفعيل
-                          </button>
-                        )}
-                      </div>
+                      {renderPlanActions(comp, "mobile")}
                     </div>
                   </div>
                 ))}
@@ -316,44 +347,7 @@ export function AdminClient({ companies, adminName }: AdminClientProps) {
                           {renderPlanBadge(comp.planStatus)}
                         </td>
                         <td className="px-6 py-4 text-end">
-                          <div className="flex items-center justify-end gap-2">
-                            {comp.planStatus === "ACTIVE" ? (
-                              <>
-                                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
-                                  <CheckCircle2 className="h-4 w-4" />
-                                  <span>مفعّل</span>
-                                </span>
-                                <button
-                                  type="button"
-                                  disabled={isPending}
-                                  onClick={() =>
-                                    setConfirmAction({
-                                      company: comp,
-                                      nextStatus: "EXPIRED",
-                                    })
-                                  }
-                                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
-                                >
-                                  <Ban className="h-3.5 w-3.5" />
-                                  <span>إيقاف</span>
-                                </button>
-                              </>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() =>
-                                  setConfirmAction({
-                                    company: comp,
-                                    nextStatus: "ACTIVE",
-                                  })
-                                }
-                                className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
-                              >
-                                تفعيل
-                              </button>
-                            )}
-                          </div>
+                          {renderPlanActions(comp, "desktop")}
                         </td>
                       </tr>
                     ))}

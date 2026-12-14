@@ -2,6 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isSubscriptionExpired } from "@/lib/subscription";
 import { ExpiredClient } from "@/components/auth/ExpiredClient";
 
 export default async function ExpiredPage() {
@@ -19,12 +20,16 @@ export default async function ExpiredPage() {
 
     if (company) {
       companyName = company.name;
-      const isTrialValid =
-        company.planStatus === "TRIAL" &&
-        Date.now() <= company.trialEndsAt.getTime();
-      if (company.planStatus === "ACTIVE" || isTrialValid) {
-        if (session.user.planStatus !== company.planStatus) {
-          return <ExpiredClient companyName={companyName} />;
+      const expiredInDb = isSubscriptionExpired(
+        company.planStatus,
+        company.trialEndsAt
+      );
+      if (!expiredInDb) {
+        const sessionOutOfSync =
+          session.user.planStatus !== company.planStatus ||
+          session.user.trialEndsAt !== company.trialEndsAt.toISOString();
+        if (sessionOutOfSync) {
+          return <ExpiredClient companyName={companyName} autoSync />;
         }
         redirect("/dashboard");
       }

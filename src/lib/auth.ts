@@ -4,6 +4,7 @@ import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { prisma, runTransaction } from "@/lib/prisma";
+import { getDefaultTrialEndsAt } from "@/lib/subscription";
 import { loginSchema, normalizeEmail } from "@/lib/validations/auth";
 import { authConfig } from "@/lib/auth.config";
 
@@ -141,10 +142,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         });
 
         if (!dbUser) {
-          const trialDays = Number(process.env.TRIAL_DURATION_DAYS ?? "14");
-          const trialEndsAt = new Date(
-            Date.now() + trialDays * 24 * 60 * 60 * 1000
-          );
+          const trialEndsAt = getDefaultTrialEndsAt();
           const defaultCurrency = process.env.DEFAULT_CURRENCY ?? "EGP";
 
           try {

@@ -1,26 +1,11 @@
 import { NextResponse } from "next/server";
 import NextAuth from "next-auth";
 import { authConfig } from "@/lib/auth.config";
+import { isSubscriptionExpired } from "@/lib/subscription";
 
 const { auth } = NextAuth(authConfig);
 
 const PUBLIC_ROUTES = new Set(["/", "/login", "/register"]);
-
-function isSubscriptionExpired(
-  planStatus: string | null | undefined,
-  trialEndsAt: string | null | undefined
-): boolean {
-  if (planStatus === "EXPIRED") {
-    return true;
-  }
-  if (planStatus === "TRIAL" && trialEndsAt) {
-    const expiryMs = Date.parse(trialEndsAt);
-    if (!Number.isNaN(expiryMs) && Date.now() > expiryMs) {
-      return true;
-    }
-  }
-  return false;
-}
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
