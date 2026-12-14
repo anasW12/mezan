@@ -391,8 +391,11 @@ export function QuotationDocument({
             </ul>
           </section>
 
-          {/* Closing */}
-          <section className="pt-4 text-center" data-purpose="closing-statement">
+          {/* Closing & Official Company Stamp */}
+          <section
+            className="flex flex-col items-center gap-3 pt-4 text-center"
+            data-purpose="closing-statement"
+          >
             <p className="text-lg font-bold text-[#1a365d]">
               <EditableTextField
                 value={data.closingText}
@@ -405,6 +408,19 @@ export function QuotationDocument({
                 inputClassName="text-center"
               />
             </p>
+            {(data.showStamp ?? true) && (
+              <div
+                className="mt-1 flex flex-col items-center"
+                data-purpose="company-stamp"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/mandex-stamp.png"
+                  alt="ختم شركة ماندكس للتجارة والتوريدات"
+                  className="h-24 w-auto select-none object-contain"
+                />
+              </div>
+            )}
           </section>
         </div>
       </div>
