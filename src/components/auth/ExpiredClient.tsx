@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useTransition } from "react";
+import React, { useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, RefreshCw, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "@/components/shared/BrandLogo";
@@ -9,13 +9,18 @@ import { logoutAction, refreshSubscriptionAction } from "@/actions/auth";
 
 interface ExpiredClientProps {
   companyName: string;
+  autoSync?: boolean;
 }
 
-export function ExpiredClient({ companyName }: ExpiredClientProps) {
+export function ExpiredClient({
+  companyName,
+  autoSync = false,
+}: ExpiredClientProps) {
   const router = useRouter();
   const { showToast } = useToast();
   const [isRefreshing, startRefreshing] = useTransition();
   const [isLoggingOut, startLogout] = useTransition();
+  const didAutoSyncRef = useRef(false);
 
   const handleCheckActivation = () => {
     startRefreshing(async () => {
@@ -34,6 +39,18 @@ export function ExpiredClient({ companyName }: ExpiredClientProps) {
       }
     });
   };
+
+  useEffect(() => {
+    if (!autoSync || didAutoSyncRef.current) return;
+    didAutoSyncRef.current = true;
+    startRefreshing(async () => {
+      const result = await refreshSubscriptionAction();
+      if (result.success && result.data?.planStatus !== "EXPIRED") {
+        router.push("/dashboard");
+        router.refresh();
+      }
+    });
+  }, [autoSync, router]);
 
   return (
     <div className="bg-calm-aurora flex min-h-screen flex-col items-center justify-center p-4">

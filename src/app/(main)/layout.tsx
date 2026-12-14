@@ -6,6 +6,7 @@ import {
   invalidateCompanyMeta,
 } from "@/lib/company-cache";
 import { prisma } from "@/lib/prisma";
+import { isSubscriptionExpired } from "@/lib/subscription";
 import { MainShell } from "@/components/layout/MainShell";
 
 export default async function MainAppLayout({
@@ -26,12 +27,8 @@ export default async function MainAppLayout({
       redirect("/login");
     }
 
-    const trialEndsMs = Date.parse(company.trialEndsAt);
-    if (
-      company.planStatus === "TRIAL" &&
-      !Number.isNaN(trialEndsMs) &&
-      Date.now() > trialEndsMs
-    ) {
+    const expired = isSubscriptionExpired(company.planStatus, company.trialEndsAt);
+    if (company.planStatus === "TRIAL" && expired) {
       await prisma.company.update({
         where: { id: company.id },
         data: { planStatus: "EXPIRED" },
@@ -40,7 +37,7 @@ export default async function MainAppLayout({
       redirect("/expired");
     }
 
-    if (company.planStatus === "EXPIRED") {
+    if (expired) {
       redirect("/expired");
     }
 
