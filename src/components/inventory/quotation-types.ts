@@ -17,6 +17,7 @@ export interface QuotationData {
   lines: QuotationLine[];
   terms: string[];
   closingText: string;
+  showStamp: boolean;
 }
 
 export const DEFAULT_TERMS: string[] = [
@@ -90,6 +91,7 @@ export function buildInitialQuotationData(
         : [createEmptyQuotationLine()],
     terms: [...DEFAULT_TERMS],
     closingText: DEFAULT_CLOSING,
+    showStamp: true,
   };
 }
 

@@ -1,7 +1,9 @@
+const QUOTATION_IMAGE_ASSETS = ["/mandex-logo.png", "/mandex-stamp.png"];
+
 let pdfModulesPromise:
   | Promise<[typeof import("html2canvas-pro"), typeof import("jspdf")]>
   | null = null;
-let logoPreloadPromise: Promise<void> | null = null;
+const imagePreloadPromises = new Map<string, Promise<void>>();
 
 function loadPdfModules() {
   if (!pdfModulesPromise) {
@@ -13,29 +15,38 @@ function loadPdfModules() {
   return pdfModulesPromise;
 }
 
-function preloadBrandLogo(): Promise<void> {
+function preloadPublicImage(src: string): Promise<void> {
   if (typeof window === "undefined") {
     return Promise.resolve();
   }
-  if (!logoPreloadPromise) {
-    logoPreloadPromise = new Promise<void>((resolve) => {
-      const img = new window.Image();
-      img.onload = () => {
-        if (typeof img.decode === "function") {
-          img.decode().catch(() => undefined).finally(resolve);
-        } else {
-          resolve();
-        }
-      };
-      img.onerror = () => resolve();
-      img.src = "/mandex-logo.png";
-    });
+  const existing = imagePreloadPromises.get(src);
+  if (existing) {
+    return existing;
   }
-  return logoPreloadPromise;
+
+  const promise = new Promise<void>((resolve) => {
+    const img = new window.Image();
+    img.onload = () => {
+      if (typeof img.decode === "function") {
+        img.decode().catch(() => undefined).finally(resolve);
+      } else {
+        resolve();
+      }
+    };
+    img.onerror = () => resolve();
+    img.src = src;
+  });
+
+  imagePreloadPromises.set(src, promise);
+  return promise;
+}
+
+function preloadQuotationImages(): Promise<void[]> {
+  return Promise.all(QUOTATION_IMAGE_ASSETS.map((src) => preloadPublicImage(src)));
 }
 
 /**
- * Warm heavy PDF libraries, Arabic webfonts, and logo image in the background
+ * Warm heavy PDF libraries, Arabic webfonts, and quotation images in the background
  * so the very first Share / Download tap completes inside user activation.
  */
 export async function preloadQuotationPdfTools(): Promise<void> {
@@ -43,7 +54,7 @@ export async function preloadQuotationPdfTools(): Promise<void> {
   try {
     await Promise.all([
       loadPdfModules(),
-      preloadBrandLogo(),
+      preloadQuotationImages(),
       typeof document !== "undefined" && document.fonts?.ready
         ? document.fonts.ready.then(() => undefined)
         : Promise.resolve(),
@@ -129,7 +140,7 @@ export async function generateQuotationPdfAsset(
     await document.fonts.ready;
   }
 
-  await preloadBrandLogo();
+  await preloadQuotationImages();
 
   const images = Array.from(sheetElement.querySelectorAll("img"));
   await Promise.all(
