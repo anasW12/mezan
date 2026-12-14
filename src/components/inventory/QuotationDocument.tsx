@@ -1,15 +1,18 @@
 "use client";
 
-import React from "react";
-import { Plus, Replace, Trash2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Move, Plus, Replace, RotateCcw, Trash2 } from "lucide-react";
 import {
   EditableNumberField,
   EditableTextField,
 } from "@/components/inventory/EditableDocumentField";
 import {
+  clampStampPosition,
+  DEFAULT_STAMP_POSITION,
   formatQuotationNumber,
   type QuotationData,
   type QuotationLine,
+  type StampPosition,
 } from "@/components/inventory/quotation-types";
 
 interface QuotationDocumentProps {
@@ -25,6 +28,206 @@ export function QuotationDocument({
   onChangeData,
   onRequestSwapProduct,
 }: QuotationDocumentProps) {
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const stampBoxRef = useRef<HTMLDivElement | null>(null);
+  const lastTapAtRef = useRef<number>(0);
+  const hintTimerRef = useRef<number | null>(null);
+  const dragOriginRef = useRef<{
+    pointerId: number;
+    pointerType: string;
+    startClientX: number;
+    startClientY: number;
+    startPos: StampPosition;
+    moved: boolean;
+  } | null>(null);
+
+  const [stampMoveActive, setStampMoveActive] = useState(false);
+  const [isDraggingStamp, setIsDraggingStamp] = useState(false);
+  const [dragStampPos, setDragStampPos] = useState<StampPosition | null>(null);
+  const [showDoubleTapHint, setShowDoubleTapHint] = useState(false);
+
+  const committedStampPos = data.stampPosition ?? DEFAULT_STAMP_POSITION;
+  const activeStampPos = dragStampPos ?? committedStampPos;
+  const isStampInteractive = !exporting && (data.showStamp ?? true);
+
+  useEffect(() => {
+    if (!stampMoveActive || exporting) return;
+
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        stampBoxRef.current &&
+        !stampBoxRef.current.contains(target)
+      ) {
+        setStampMoveActive(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setStampMoveActive(false);
+      }
+    };
+
+    window.addEventListener("pointerdown", handleOutsidePointerDown);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("pointerdown", handleOutsidePointerDown);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [stampMoveActive, exporting]);
+
+  useEffect(() => {
+    return () => {
+      if (hintTimerRef.current !== null) {
+        window.clearTimeout(hintTimerRef.current);
+      }
+    };
+  }, []);
+
+  const flashDoubleTapHint = () => {
+    setShowDoubleTapHint(true);
+    if (hintTimerRef.current !== null) {
+      window.clearTimeout(hintTimerRef.current);
+    }
+    hintTimerRef.current = window.setTimeout(() => {
+      setShowDoubleTapHint(false);
+    }, 2200);
+  };
+
+  const commitStampPosition = (nextPos: StampPosition) => {
+    const clamped = clampStampPosition(nextPos);
+    onChangeData((prev) => ({
+      ...prev,
+      stampPosition: clamped,
+    }));
+  };
+
+  const handleStampDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (exporting) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setShowDoubleTapHint(false);
+    setStampMoveActive((prev) => !prev);
+  };
+
+  const handleStampPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isStampInteractive) return;
+    if (e.target instanceof HTMLElement && e.target.closest("button")) {
+      return;
+    }
+
+    dragOriginRef.current = {
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startPos: activeStampPos,
+      moved: false,
+    };
+
+    if (stampMoveActive && e.pointerType !== "mouse") {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+  };
+
+  const handleStampPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const origin = dragOriginRef.current;
+    const sheetEl = sheetRef.current;
+    if (!origin || !sheetEl || origin.pointerId !== e.pointerId) return;
+
+    // Require double-tap move mode on touchscreens so page scrolling stays natural
+    if (origin.pointerType !== "mouse" && !stampMoveActive) {
+      return;
+    }
+
+    const dxPx = e.clientX - origin.startClientX;
+    const dyPx = e.clientY - origin.startClientY;
+
+    if (!origin.moved && Math.hypot(dxPx, dyPx) < 4) {
+      return;
+    }
+
+    if (!origin.moved) {
+      origin.moved = true;
+      setIsDraggingStamp(true);
+      setStampMoveActive(true);
+      setShowDoubleTapHint(false);
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
+    }
+
+    const rect = sheetEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const nextPos = clampStampPosition({
+      x: origin.startPos.x + (dxPx / rect.width) * 100,
+      y: origin.startPos.y + (dyPx / rect.height) * 100,
+    });
+    setDragStampPos(nextPos);
+  };
+
+  const finishStampPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const origin = dragOriginRef.current;
+    if (!origin || origin.pointerId !== e.pointerId) return;
+
+    dragOriginRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    if (origin.moved) {
+      if (dragStampPos) {
+        commitStampPosition(dragStampPos);
+      }
+      setDragStampPos(null);
+      setIsDraggingStamp(false);
+      return;
+    }
+
+    // Touch double-tap detection (since mobile browsers skip React onDoubleClick on touch)
+    if (origin.pointerType !== "mouse" && !exporting) {
+      const now = Date.now();
+      if (now - lastTapAtRef.current <= 360) {
+        lastTapAtRef.current = 0;
+        setShowDoubleTapHint(false);
+        setStampMoveActive((prev) => !prev);
+      } else {
+        lastTapAtRef.current = now;
+        if (!stampMoveActive) {
+          flashDoubleTapHint();
+        }
+      }
+    }
+  };
+
+  const handleStampKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!isStampInteractive) return;
+    const step = e.shiftKey ? 2 : 0.75;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      commitStampPosition({ ...activeStampPos, x: activeStampPos.x - step });
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      commitStampPosition({ ...activeStampPos, x: activeStampPos.x + step });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      commitStampPosition({ ...activeStampPos, y: activeStampPos.y - step });
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      commitStampPosition({ ...activeStampPos, y: activeStampPos.y + step });
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setStampMoveActive((prev) => !prev);
+    }
+  };
+
+  const isMovedFromDefault =
+    Math.abs(committedStampPos.x - DEFAULT_STAMP_POSITION.x) > 0.5 ||
+    Math.abs(committedStampPos.y - DEFAULT_STAMP_POSITION.y) > 0.5;
+
   const grandTotal = data.lines.reduce(
     (sum, line) => sum + line.quantity * line.unitPrice,
     0
@@ -86,10 +289,11 @@ export function QuotationDocument({
 
   return (
     <main
+      ref={sheetRef}
       dir="rtl"
       data-quotation-sheet="true"
       data-purpose="quotation-document"
-      className="quotation-document-card font-quotation mx-auto flex min-h-[297mm] w-[210mm] max-w-[210mm] flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-lg"
+      className="quotation-document-card font-quotation relative mx-auto flex min-h-[297mm] w-[210mm] max-w-[210mm] flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-lg"
     >
       <div>
         {/* Top decorative brand accent bar */}
@@ -391,11 +595,8 @@ export function QuotationDocument({
             </ul>
           </section>
 
-          {/* Closing & Official Company Stamp */}
-          <section
-            className="flex flex-col items-center gap-3 pt-4 text-center"
-            data-purpose="closing-statement"
-          >
+          {/* Closing */}
+          <section className="pt-4 text-center" data-purpose="closing-statement">
             <p className="text-lg font-bold text-[#1a365d]">
               <EditableTextField
                 value={data.closingText}
@@ -408,22 +609,95 @@ export function QuotationDocument({
                 inputClassName="text-center"
               />
             </p>
-            {(data.showStamp ?? true) && (
-              <div
-                className="mt-1 flex flex-col items-center"
-                data-purpose="company-stamp"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/mandex-stamp.png"
-                  alt="ختم شركة ماندكس للتجارة والتوريدات"
-                  className="h-24 w-auto select-none object-contain"
-                />
-              </div>
-            )}
           </section>
         </div>
       </div>
+
+      {/* Official Movable Company Stamp (positioned cleanly above footer by default) */}
+      {(data.showStamp ?? true) && (
+        <div
+          ref={stampBoxRef}
+          data-purpose="company-stamp"
+          role={exporting ? undefined : "button"}
+          tabIndex={exporting ? -1 : 0}
+          aria-label="ختم شركة ماندكس — اضغط مرتين لتحريكه"
+          title={
+            exporting
+              ? undefined
+              : "اضغط مرتين أو اسحب لتحريك الختم إلى المكان المطلوب"
+          }
+          onDoubleClick={handleStampDoubleClick}
+          onPointerDown={handleStampPointerDown}
+          onPointerMove={handleStampPointerMove}
+          onPointerUp={finishStampPointer}
+          onPointerCancel={finishStampPointer}
+          onKeyDown={handleStampKeyDown}
+          style={{
+            left: `${activeStampPos.x}%`,
+            top: `${activeStampPos.y}%`,
+            marginLeft: "-96px",
+            marginTop: "-48px",
+            touchAction: stampMoveActive ? "none" : "manipulation",
+          }}
+          className={`group/stamp absolute z-20 flex h-24 w-48 select-none items-center justify-center rounded-lg transition-shadow print:cursor-default print:border-0 print:bg-transparent print:ring-0 ${
+            exporting
+              ? "pointer-events-none"
+              : stampMoveActive || isDraggingStamp
+                ? "cursor-grab active:cursor-grabbing bg-[#1a365d]/5 ring-2 ring-dashed ring-[#1a365d]"
+                : "cursor-grab hover:bg-amber-50/40 hover:ring-1 hover:ring-dashed hover:ring-amber-400/80"
+          }`}
+        >
+          {!exporting && (stampMoveActive || showDoubleTapHint) && (
+            <div
+              dir="rtl"
+              data-export-hidden="true"
+              className="absolute -top-9 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1a365d] shadow-md print:hidden"
+            >
+              {stampMoveActive ? (
+                <>
+                  <Move className="h-3 w-3 text-[#d97706]" />
+                  <span>اسحب الختم</span>
+                  {isMovedFromDefault && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        commitStampPosition({ ...DEFAULT_STAMP_POSITION });
+                      }}
+                      title="إرجاع للمكان الافتراضي"
+                      className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700 hover:bg-slate-200"
+                    >
+                      <RotateCcw className="h-2.5 w-2.5" />
+                      <span>افتراضي</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setStampMoveActive(false);
+                    }}
+                    className="inline-flex items-center gap-0.5 rounded bg-[#1a365d] px-1.5 py-0.5 text-[10px] text-white hover:bg-[#0f2342]"
+                  >
+                    <Check className="h-2.5 w-2.5" />
+                    <span>تثبيت</span>
+                  </button>
+                </>
+              ) : (
+                <span className="text-slate-600">اضغط مرتين لتحريك الختم</span>
+              )}
+            </div>
+          )}
+
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/mandex-stamp.png"
+            alt="ختم شركة ماندكس للتجارة والتوريدات"
+            draggable={false}
+            className="pointer-events-none h-24 w-48 object-contain"
+          />
+        </div>
+      )}
 
       {/* DocumentFooter */}
       <footer
