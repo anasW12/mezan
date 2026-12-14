@@ -17,6 +17,7 @@ import {
   Search,
   Share2,
   SlidersHorizontal,
+  Stamp,
   Trash2,
   X,
 } from "lucide-react";
@@ -510,6 +511,30 @@ export function QuotationBuilder({
 
             <button
               type="button"
+              onClick={() =>
+                onChangeData((prev) => ({
+                  ...prev,
+                  showStamp: !(prev.showStamp ?? true),
+                }))
+              }
+              title={
+                (data.showStamp ?? true)
+                  ? "إخفاء ختم الشركة"
+                  : "إظهار ختم الشركة"
+              }
+              aria-pressed={data.showStamp ?? true}
+              className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                (data.showStamp ?? true)
+                  ? "border-[#1a365d]/30 bg-[#1a365d]/5 text-[#1a365d] hover:bg-[#1a365d]/10"
+                  : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+              }`}
+            >
+              <Stamp className="h-4 w-4" />
+              <span>{(data.showStamp ?? true) ? "الختم مفعل" : "بدون ختم"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onReset}
               title="إعادة ضبط النموذج"
               className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
@@ -565,8 +590,8 @@ export function QuotationBuilder({
           <div className="flex items-center gap-1.5">
             <PencilLine className="h-3.5 w-3.5 shrink-0 text-[#d97706]" />
             <span>
-              اضغط مباشرة على أي نص أو رقم داخل ورقة عرض السعر لتعديله قبل تنزيل
-              الـ PDF، أو استخدم المحرر السريع.
+              اضغط مباشرة على أي نص أو رقم لتعديله، واضغط مرتين على الختم
+              لتحريكه وحفظ موضعه قبل الطباعة أو تنزيل الـ PDF.
             </span>
           </div>
           <span className="inline-flex items-center gap-1 font-medium text-slate-600">
