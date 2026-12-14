@@ -9,6 +9,25 @@ export interface QuotationLine {
   unitPrice: number;
 }
 
+export interface StampPosition {
+  /** Horizontal center percentage across the A4 sheet (left 0 -> right 100). */
+  x: number;
+  /** Vertical center percentage down the A4 sheet (top 0 -> bottom 100). */
+  y: number;
+}
+
+export const DEFAULT_STAMP_POSITION: StampPosition = {
+  x: 22,
+  y: 83,
+};
+
+export function clampStampPosition(pos: StampPosition): StampPosition {
+  return {
+    x: Math.round(Math.min(88, Math.max(12, pos.x)) * 100) / 100,
+    y: Math.round(Math.min(93, Math.max(8, pos.y)) * 100) / 100,
+  };
+}
+
 export interface QuotationData {
   dateText: string;
   customerName: string;
@@ -18,6 +37,7 @@ export interface QuotationData {
   terms: string[];
   closingText: string;
   showStamp: boolean;
+  stampPosition: StampPosition;
 }
 
 export const DEFAULT_TERMS: string[] = [
@@ -92,6 +112,7 @@ export function buildInitialQuotationData(
     terms: [...DEFAULT_TERMS],
     closingText: DEFAULT_CLOSING,
     showStamp: true,
+    stampPosition: { ...DEFAULT_STAMP_POSITION },
   };
 }
 

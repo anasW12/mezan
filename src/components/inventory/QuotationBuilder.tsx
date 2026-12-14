@@ -590,8 +590,8 @@ export function QuotationBuilder({
           <div className="flex items-center gap-1.5">
             <PencilLine className="h-3.5 w-3.5 shrink-0 text-[#d97706]" />
             <span>
-              اضغط مباشرة على أي نص أو رقم داخل ورقة عرض السعر لتعديله قبل تنزيل
-              الـ PDF، أو استخدم المحرر السريع.
+              اضغط مباشرة على أي نص أو رقم لتعديله، واضغط مرتين على الختم
+              لتحريكه وحفظ موضعه قبل الطباعة أو تنزيل الـ PDF.
             </span>
           </div>
           <span className="inline-flex items-center gap-1 font-medium text-slate-600">
